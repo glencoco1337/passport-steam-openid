@@ -113,6 +113,9 @@ export class SteamOpenIdStrategy<
    * @param req Base IncommingMessage request enhanced with parsed querystring.
    */
   public override async authenticate(req: any) {
+    let verification: unknown;
+    let isDone = false;
+
     try {
       const user = await this.handleRequest(req);
       if (!this.verify) {
@@ -120,7 +123,9 @@ export class SteamOpenIdStrategy<
         return;
       }
 
-      this.verify(req, user.steamid, user, (err, user) => {
+      verification = this.verify(req, user.steamid, user, (err, user) => {
+        isDone = true;
+
         if (err) {
           this.error(err);
           return;
@@ -140,6 +145,19 @@ export class SteamOpenIdStrategy<
       }
 
       this.error(err);
+      return;
+    }
+
+    try {
+      // Verify callback can be async, its rejection has to be handled,
+      // otherwise the request would never be finished.
+      await verification;
+    } catch (err) {
+      // Outcome was already reported, do not report a second one.
+      if (isDone) throw err;
+
+      // Passport would continue to the next handler if error was empty.
+      this.error(err || new Error('Verify callback was rejected.'));
     }
   }
 
