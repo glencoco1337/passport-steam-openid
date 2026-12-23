@@ -451,6 +451,23 @@ describe('SteamOpenIdStrategy Unit Test', () => {
       }
     });
 
+    it('Property is not a string', () => {
+      isValidIdentityStub.returns(true);
+
+      for (const property of OPENID_QUERY_PROPS) {
+        const value = query.properties[property];
+        for (const invalid of [[value], [value, value], { key: value }]) {
+          expect(
+            strategy['isQueryValid']({
+              ...query.get(),
+              [property]: invalid,
+            } as any),
+            property,
+          ).equal(false);
+        }
+      }
+    });
+
     it('Invalid nonce', () => {
       expect(
         strategy['isQueryValid'](query.change({ 'openid.ns': 'content' })),
@@ -793,6 +810,16 @@ describe('SteamOpenIdStrategy Unit Test', () => {
           }),
         ),
       ).equal(false);
+    });
+
+    it('Setting set, nonce date cannot be parsed', () => {
+      strategy['maxNonceTimeDelay'] = HOUR / 1000;
+
+      expect(
+        strategy['hasNonceExpired'](
+          query.change({ 'openid.response_nonce': 'not a date' }),
+        ),
+      ).equal(true);
     });
   });
 });
