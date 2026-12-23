@@ -6,7 +6,7 @@ import { SteamOpenIdError, SteamOpenIdStrategy } from '../../dist';
 
 const PORT = 3000;
 const URL_BASE =
-  process.env.NODE_END == 'production'
+  process.env.NODE_ENV == 'production'
     ? process.env.URL_BASE
     : `http://localhost:${PORT}`;
 
