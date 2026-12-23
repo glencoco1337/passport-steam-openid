@@ -1,6 +1,18 @@
 import { HttpOpts, HttpRes, IAxiosLikeHttpClient } from './type';
 
+/**
+ * Default time limit for a whole request, including reading of the body,
+ * in milliseconds.
+ */
+const DEFAULT_TIMEOUT_MS = 10_000;
+
 export class FetchHttpClient implements IAxiosLikeHttpClient {
+  /**
+   * @param timeoutMs time limit for a whole request, in milliseconds,
+   *  request rejects with `TimeoutError` when exceeded.
+   */
+  constructor(private readonly timeoutMs: number = DEFAULT_TIMEOUT_MS) {}
+
   public async get<TResponse>(
     urlString: string,
     opts?: HttpOpts,
@@ -10,6 +22,7 @@ export class FetchHttpClient implements IAxiosLikeHttpClient {
       method: 'GET',
       headers,
       redirect,
+      signal: AbortSignal.timeout(this.timeoutMs),
     });
 
     return this.getBody(response);
@@ -25,6 +38,7 @@ export class FetchHttpClient implements IAxiosLikeHttpClient {
       method: 'POST',
       headers,
       redirect,
+      signal: AbortSignal.timeout(this.timeoutMs),
       body: data,
     });
 
