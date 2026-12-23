@@ -86,22 +86,34 @@ app.get('/auth/steam', passport.authenticate('steam-openid'), (req, res) => {
 ```
 
 ### Error handling
+Express only treats a middleware as an error handler if it takes four arguments, so keep `next` in the signature.
+Register it after your routes.
 ```ts
+import { NextFunction, Request, Response } from 'express';
+import { SteamOpenIdError, SteamOpenIdErrorType } from 'passport-steam-openid';
+
 app.use(
-  (err: Error, req: Request, res: Response): void => {
+  (err: Error, _req: Request, res: Response, next: NextFunction): void => {
     if (err instanceof SteamOpenIdError) {
       switch (err.code) {
         case SteamOpenIdErrorType.InvalidQuery:
-            // Supplied querystring was invalid
+          res.status(400).send('Supplied querystring was invalid.');
+          return;
         case SteamOpenIdErrorType.Unauthorized:
-            // Steam rejected this authentication request
+          res.status(401).send('Steam rejected this authentication request.');
+          return;
         case SteamOpenIdErrorType.InvalidSteamId:
-            // Steam profile doesn't exist
+          res.status(401).send('Steam profile does not exist.');
+          return;
         case SteamOpenIdErrorType.NonceExpired:
-            // Nonce has expired, only if `options.maxNonceTimeDelay` is set
+          // Only if `options.maxNonceTimeDelay` is set
+          res.status(401).send('Nonce has expired.');
+          return;
       }
     }
-    // ...
+
+    // Not handled here, pass it on to the next error handler
+    next(err);
   },
 );
 ```
