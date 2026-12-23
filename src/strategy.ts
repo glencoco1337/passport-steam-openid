@@ -152,6 +152,7 @@ export class SteamOpenIdStrategy<
    * @returns
    * @throws {SteamOpenIdError} User related problem, such as:
    *  - open.mode was not correct
+   *  - login was cancelled or failed
    *  - query did not was pass validation
    *  - steam rejected this query
    *  - steamid is invalid
@@ -160,6 +161,13 @@ export class SteamOpenIdStrategy<
   public async handleRequest(req: any): Promise<TUser> {
     const query: ParsedUrlQuery = this.getQuery(req);
     if (!this.hasAuthQuery(query)) {
+      if (this.isCancelled(query)) {
+        throw new SteamOpenIdError(
+          'Login was cancelled or failed.',
+          SteamOpenIdErrorType.Cancelled,
+        );
+      }
+
       throw new SteamOpenIdError(
         'openid.mode is incorrect.',
         SteamOpenIdErrorType.InvalidMode,
@@ -252,6 +260,18 @@ export class SteamOpenIdStrategy<
     return (
       !!query['openid.mode'] && query['openid.mode'] == OpenIdMode.IdResolution
     );
+  }
+
+  /**
+   * Checks if the provider reported that login was cancelled or failed,
+   * these are negative responses defined by the OpenID 2.0 specification.
+   *
+   * @param query original query user submitted
+   * @returns true, if mode is equal to `cancel` or `error`
+   */
+  protected isCancelled(query: ParsedUrlQuery) {
+    const mode = query['openid.mode'];
+    return mode == OpenIdMode.Cancel || mode == OpenIdMode.Error;
   }
 
   /**

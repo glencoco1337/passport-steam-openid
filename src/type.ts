@@ -79,6 +79,11 @@ export enum SteamOpenIdErrorType {
    * Nonce has expired.
    */
   NonceExpired = 4,
+  /**
+   * OpenID provider reported that the login was cancelled or failed,
+   * `openid.mode` was `cancel` or `error`.
+   */
+  Cancelled = 6,
 }
 
 /** When profile is not used, we just send a steamid. */
@@ -141,4 +146,6 @@ export enum OpenIdMode {
   CheckAuthentication = 'check_authentication',
   IdResolution = 'id_res',
   CheckIdSetup = 'checkid_setup',
+  Cancel = 'cancel',
+  Error = 'error',
 }

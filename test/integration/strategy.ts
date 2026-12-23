@@ -82,6 +82,25 @@ describe('SteamOpenIdStrategy Integration Test', () => {
       });
   });
 
+  for (const mode of ['cancel', 'error']) {
+    it(`Does not redirect back to steam when mode is ${mode}`, (done) => {
+      chai
+        .request(server)
+        .get('/auth/steam')
+        .query({ 'openid.ns': VALID_NONCE, 'openid.mode': mode })
+        .redirects(0)
+        .end((err, res) => {
+          if (err) {
+            done(err);
+            return;
+          }
+
+          res.should.have.status(401);
+          done();
+        });
+    });
+  }
+
   it('Successfully authenticates a valid user', (done) => {
     fetchMockSteamResponse(
       'ns:http://specs.openid.net/auth/2.0\nis_valid:true\n',
