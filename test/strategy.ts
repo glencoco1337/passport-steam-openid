@@ -233,7 +233,9 @@ describe('SteamOpenIdStrategy Unit Test', () => {
       expect(getQueryStub.callCount).equal(1);
       expect(getQueryStub.calledWithExactly(request)).equal(true);
       expect(hasAuthQueryStub.callCount).equal(1);
-      expect(hasAuthQueryStub.calledWithExactly(query)).equal(true);
+      expect(
+        hasAuthQueryStub.calledWithExactly(getQueryStub.firstCall.returnValue),
+      ).equal(true);
     });
 
     it('Handles request correctly', async () => {
@@ -279,6 +281,26 @@ describe('SteamOpenIdStrategy Unit Test', () => {
       expect(hasNonceExpiredStub.callCount).equal(0);
       expect(validateAgainstSteamStub.callCount).equal(0);
     });
+
+    for (const mode of ['cancel', 'error']) {
+      it(`Login was not completed, mode is ${mode}`, async () => {
+        getQueryStub.returns({ 'openid.mode': mode });
+        hasAuthQueryStub.withArgs({ 'openid.mode': mode }).returns(false);
+
+        let err: any;
+        try {
+          await strategy.handleRequest(request);
+        } catch (e) {
+          err = e;
+        }
+
+        expect(err).to.be.instanceOf(SteamOpenIdError);
+        expect(err).to.have.property('code', SteamOpenIdErrorType.Cancelled);
+        expect(strategy['isRetryableError'](err)).equal(false);
+        expect(isQueryValidStub.callCount).equal(0);
+        expect(validateAgainstSteamStub.callCount).equal(0);
+      });
+    }
 
     it('Query is invalid', async () => {
       hasAuthQueryStub.returns(true);
