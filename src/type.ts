@@ -26,6 +26,13 @@ export interface IAxiosLikeHttpClient {
 }
 
 export type BaseSteamOpenIdStrategyOptions = {
+  /**
+   * URL to which steam redirects the user after authentication.
+   *
+   * Must not contain a query string: its parameters come back along
+   * with the openid ones, and any extra parameters are rejected as an invalid
+   * query. Keep state you need after the login in the session instead.
+   */
   returnURL: string;
   /**
    * Maximum time delay between the nonce creation and the nonce verification,
