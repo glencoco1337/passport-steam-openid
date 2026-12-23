@@ -320,6 +320,29 @@ describe('SteamOpenIdStrategy Unit Test', () => {
       expect(validateAgainstSteamStub.callCount).equal(0);
     });
 
+    it('Steam is unavailable', async () => {
+      hasAuthQueryStub.returns(true);
+      isQueryValidStub.returns(true);
+      hasNonceExpiredStub.returns(false);
+      validateAgainstSteamStub.restore();
+      sinon.stub(strategy['http'], 'post').rejects(new Error('ECONNRESET'));
+      const getUserStub = sinon.stub(strategy as any, 'getUser');
+
+      let err: any;
+      try {
+        await strategy.handleRequest(request);
+      } catch (e) {
+        err = e;
+      }
+
+      expect(err).to.be.instanceOf(SteamOpenIdError);
+      expect(err).to.have.property(
+        'code',
+        SteamOpenIdErrorType.SteamUnavailable,
+      );
+      expect(getUserStub.callCount).equal(0);
+    });
+
     it('Steam rejects this authentication request', async () => {
       hasAuthQueryStub.returns(true);
       isQueryValidStub.returns(true);
@@ -559,6 +582,22 @@ describe('SteamOpenIdStrategy Unit Test', () => {
       );
     });
 
+    async function expectSteamUnavailable() {
+      let err: any;
+      try {
+        await strategy['validateAgainstSteam'](query as any);
+      } catch (e) {
+        err = e;
+      }
+
+      expect(err).to.be.instanceOf(SteamOpenIdError);
+      expect(err).to.have.property(
+        'code',
+        SteamOpenIdErrorType.SteamUnavailable,
+      );
+      expect(isSteamResponseValidStub.callCount).equal(0);
+    }
+
     it('Validates successfully', async () => {
       axiosPostStub.resolves({ status: 200, data });
       isSteamResponseValidStub.returns(true);
@@ -569,10 +608,15 @@ describe('SteamOpenIdStrategy Unit Test', () => {
     });
 
     it('Wrong status code', async () => {
-      axiosPostStub.resolves({ status: 100, data });
+      axiosPostStub.resolves({ status: 503, data });
 
-      expect(await strategy['validateAgainstSteam'](query as any)).equal(false);
-      expect(isSteamResponseValidStub.callCount).equal(0);
+      await expectSteamUnavailable();
+    });
+
+    it('Missing status code', async () => {
+      axiosPostStub.resolves({ data });
+
+      await expectSteamUnavailable();
     });
 
     it('Response is invalid', async () => {
@@ -584,11 +628,10 @@ describe('SteamOpenIdStrategy Unit Test', () => {
       expect(isSteamResponseValidStub.calledWith(data)).equal(true);
     });
 
-    it('Axios rejects', async () => {
+    it('Http client rejects', async () => {
       axiosPostStub.rejects(new Error('Malformed.'));
 
-      expect(await strategy['validateAgainstSteam'](query as any)).equal(false);
-      expect(isSteamResponseValidStub.callCount).equal(0);
+      await expectSteamUnavailable();
     });
   });
 
