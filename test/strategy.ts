@@ -206,6 +206,102 @@ describe('SteamOpenIdStrategy Unit Test', () => {
       expect(successStub.callCount).equal(0);
       expect(redirectStub.callCount).equal(0);
     });
+
+    it('Rejected login calls error by default', async () => {
+      const error = new SteamOpenIdError(
+        'Rejected',
+        SteamOpenIdErrorType.Unauthorized,
+      );
+      sinon.stub(strategy, 'handleRequest').rejects(error);
+
+      await strategy.authenticate({});
+
+      expect(errorStub.calledOnceWithExactly(error)).equal(true);
+      expect(failStub.callCount).equal(0);
+    });
+
+    describe('With useFail', () => {
+      beforeEach(() => {
+        strategy = new SteamOpenIdStrategy({
+          profile: false,
+          returnURL: RETURN_URL,
+          useFail: true,
+        });
+        successStub = strategy.success = sinon.stub();
+        failStub = strategy.fail = sinon.stub();
+        errorStub = strategy.error = sinon.stub();
+        redirectStub = strategy.redirect = sinon.stub();
+      });
+
+      it('Rejected login calls fail', async () => {
+        const error = new SteamOpenIdError(
+          'Rejected',
+          SteamOpenIdErrorType.Unauthorized,
+        );
+        sinon.stub(strategy, 'handleRequest').rejects(error);
+
+        await strategy.authenticate({});
+
+        expect(
+          failStub.calledOnceWithExactly(
+            { message: 'Rejected', code: SteamOpenIdErrorType.Unauthorized },
+            401,
+          ),
+        ).equal(true);
+        expect(errorStub.callCount).equal(0);
+        expect(successStub.callCount).equal(0);
+        expect(redirectStub.callCount).equal(0);
+      });
+
+      it('Verify returning no user calls fail', async () => {
+        strategy['verify'] = (_, __, ___, callback) => callback(null, false);
+        sinon
+          .stub(strategy, 'handleRequest')
+          .resolves({ steamid: '76561197960435530' });
+
+        await strategy.authenticate({});
+
+        expect(
+          failStub.calledOnceWithExactly(
+            { message: 'No user was received from callback.' },
+            401,
+          ),
+        ).equal(true);
+        expect(errorStub.callCount).equal(0);
+        expect(successStub.callCount).equal(0);
+      });
+
+      it('Internal error still calls error', async () => {
+        const error = new Error('Internal');
+        sinon.stub(strategy, 'handleRequest').rejects(error);
+
+        await strategy.authenticate({});
+
+        expect(errorStub.calledOnceWithExactly(error)).equal(true);
+        expect(failStub.callCount).equal(0);
+      });
+
+      it('Verify error still calls error', async () => {
+        const error = new Error('Verify error');
+        strategy['verify'] = (_, __, ___, callback) => callback(error);
+        sinon
+          .stub(strategy, 'handleRequest')
+          .resolves({ steamid: '76561197960435530' });
+
+        await strategy.authenticate({});
+
+        expect(errorStub.calledOnceWithExactly(error)).equal(true);
+        expect(failStub.callCount).equal(0);
+      });
+
+      it('Missing mode still redirects to steam', async () => {
+        await strategy.authenticate({ query: {} });
+
+        expect(redirectStub.callCount).equal(1);
+        expect(failStub.callCount).equal(0);
+        expect(errorStub.callCount).equal(0);
+      });
+    });
   });
 
   describe('handleRequest', () => {

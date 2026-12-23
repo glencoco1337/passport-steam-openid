@@ -24,3 +24,4 @@ export const VALID_ASSOC_HANDLE = '1234567890';
 export const VALID_SIGNED_FIELD = 'signed,op_endpoint,claimed_id,identity,return_to,response_nonce,assoc_handle';
 
 export const HTTP_OK = 200;
+export const HTTP_UNAUTHORIZED = 401;
