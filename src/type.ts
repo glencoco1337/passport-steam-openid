@@ -79,6 +79,11 @@ export enum SteamOpenIdErrorType {
    * Nonce has expired.
    */
   NonceExpired = 4,
+  /**
+   * Steam could not be reached or did not respond with status 200,
+   * so the query was neither accepted nor rejected.
+   */
+  SteamUnavailable = 5,
 }
 
 /** When profile is not used, we just send a steamid. */

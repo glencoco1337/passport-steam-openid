@@ -154,6 +154,7 @@ export class SteamOpenIdStrategy<
    *  - open.mode was not correct
    *  - query did not was pass validation
    *  - steam rejected this query
+   *  - steam could not be reached to validate this query
    *  - steamid is invalid
    * @throws {Error} Non-recoverable errors, such as query object missing.
    */
@@ -324,10 +325,13 @@ export class SteamOpenIdStrategy<
    *
    * @param query original query user submitted
    * @returns true, if positive response was received
-   * @returns false, if request failed, status is incorrect or data signals invalid
+   * @returns false, if steam rejected the query or the response was malformed
+   * @throws {SteamOpenIdError} if request failed or status is incorrect
    */
-  protected validateAgainstSteam(query: SteamOpenIdQuery): Promise<boolean> {
-    return this.http
+  protected async validateAgainstSteam(
+    query: SteamOpenIdQuery,
+  ): Promise<boolean> {
+    const response = await this.http
       .post(VALID_OPENID_ENDPOINT, this.getOpenIdValidationRequestBody(query), {
         maxRedirects: 0,
         headers: {
@@ -336,16 +340,16 @@ export class SteamOpenIdStrategy<
           Referer: 'https://steamcommunity.com',
         },
       })
-      .then(({ data, status }) => {
-        if (status !== HTTP_OK) {
-          return false;
-        }
+      .catch(() => null);
 
-        return this.isSteamResponseValid(data);
-      })
-      .catch(() => {
-        return false;
-      });
+    if (response?.status !== HTTP_OK) {
+      throw new SteamOpenIdError(
+        'Steam is unavailable, query could not be validated.',
+        SteamOpenIdErrorType.SteamUnavailable,
+      );
+    }
+
+    return this.isSteamResponseValid(response.data);
   }
 
   /**

@@ -99,6 +99,8 @@ app.use(
             // Steam profile doesn't exist
         case SteamOpenIdErrorType.NonceExpired:
             // Nonce has expired, only if `options.maxNonceTimeDelay` is set
+        case SteamOpenIdErrorType.SteamUnavailable:
+            // Steam could not be reached or returned an unexpected status, try again later
       }
     }
     // ...
