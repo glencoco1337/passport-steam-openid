@@ -14,7 +14,7 @@ new SteamOpenIdStrategy(options, verify)
 ```
 
 Options object has the following properties:
-- `returnURL` - URL to which steam will redirect user after authentication
+- `returnURL` - URL to which steam will redirect user after authentication. It must not contain a query string, because any extra query parameters are rejected as an invalid query. If you need to keep state across the login (e.g. where to redirect afterwards), store it in the session
 - `profile` - If set to true, it will fetch user profile from steam api, otherwise only steamid will be returned
 - `apiKey` - Steam api key, required if `options.profile` is set to true
 - `maxNonceTimeDelay` - Optional, in seconds, time between creation and verification of nonce date, if not set no verification occurs.
