@@ -38,6 +38,16 @@ export type BaseSteamOpenIdStrategyOptions = {
    */
   maxNonceTimeDelay?: number;
   httpClient?: IAxiosLikeHttpClient;
+  /**
+   * If true, rejected logins are reported through passport's `fail` (401)
+   * instead of `error`, so options such as `failureRedirect` work.
+   *
+   * This covers every non-retryable `SteamOpenIdError` and the verify callback
+   * returning no user. Internal errors are still passed to `error`.
+   *
+   * Defaults to false.
+   */
+  useFail?: boolean;
 };
 
 export type SteamOpenIdStrategyOptionsWithProfile = {

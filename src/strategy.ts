@@ -3,6 +3,7 @@ import { Strategy } from 'passport';
 import { SteamOpenIdError } from './error';
 import {
   HTTP_OK,
+  HTTP_UNAUTHORIZED,
   OPENID_QUERY_PROPS,
   PLAYER_SUMMARY_URL,
   VALID_ASSOC_HANDLE,
@@ -80,6 +81,12 @@ export class SteamOpenIdStrategy<
   protected maxNonceTimeDelay: number | undefined;
 
   /**
+   * Signalizes, if rejected logins should use passport's `fail`
+   * instead of `error`.
+   */
+  protected readonly useFail: boolean;
+
+  /**
    * @constructor
    *
    * @param options.returnURL where steam redirects after parameters are passed
@@ -88,6 +95,8 @@ export class SteamOpenIdStrategy<
    * @param options.maxNonceTimeDelay optional setting for validating nonce time delay,
    *  this is just an extra security measure, it is not required nor recommended, but
    *  might be extra layer of security you want to have.
+   * @param options.useFail if true, rejected logins call passport's `fail`
+   *  instead of `error`, defaults to false
    * @param verify optional callback, called when user is successfully authenticated
    */
   constructor(options: TOptions, verify?: VerifyCallback<TUser>) {
@@ -97,6 +106,7 @@ export class SteamOpenIdStrategy<
     this.returnURL = options.returnURL;
     this.profile = options.profile;
     this.maxNonceTimeDelay = options.maxNonceTimeDelay;
+    this.useFail = options.useFail ?? false;
     if (options.profile) this.apiKey = options.apiKey;
     if (verify) this.verify = verify;
 
@@ -127,7 +137,13 @@ export class SteamOpenIdStrategy<
         }
 
         if (!user) {
-          this.error(new Error('No user was received from callback.'));
+          const message = 'No user was received from callback.';
+          if (this.useFail) {
+            this.fail({ message }, HTTP_UNAUTHORIZED);
+            return;
+          }
+
+          this.error(new Error(message));
           return;
         }
 
@@ -136,6 +152,12 @@ export class SteamOpenIdStrategy<
     } catch (err) {
       if (this.isRetryableError(err)) {
         this.redirect(this.buildRedirectUrl());
+        return;
+      }
+
+      if (this.useFail && err instanceof SteamOpenIdError) {
+        const info = { message: err.message, code: err.code };
+        this.fail(info, HTTP_UNAUTHORIZED);
         return;
       }
 

@@ -19,6 +19,7 @@ Options object has the following properties:
 - `apiKey` - Steam api key, required if `options.profile` is set to true
 - `maxNonceTimeDelay` - Optional, in seconds, time between creation and verification of nonce date, if not set no verification occurs.
 - `httpClient` - Optional, you can implement `IAxiosLikeHttpClient` interface for your own http client
+- `useFail` - Optional, defaults to `false`. If set to true, rejected logins (any `SteamOpenIdError`, or no user from the `verify` callback) are reported as a passport failure (401) instead of an error, so `failureRedirect` and `failureMessage` work. Internal errors still go to your error handler
 
 Second parameter of `SteamOpenIdStrategy` is a callback function used for verifying logged in user, with the following parameters:
 - `req` - Express request object
