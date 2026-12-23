@@ -195,6 +195,7 @@ export class SteamOpenIdStrategy<
   /**
    * Check if nonce date has expired against current delay setting,
    * if no setting was set, then it is considered as not expired.
+   * Nonce without a valid date is considered as expired.
    *
    * @param nonceDate date when nonce was created
    * @returns true, if nonce has expired and error should be thrown
@@ -205,6 +206,11 @@ export class SteamOpenIdStrategy<
     }
 
     const nonceDate = new Date(query['openid.response_nonce'].slice(0, 20));
+    // Fail closed, comparison with an invalid date would never expire
+    if (Number.isNaN(nonceDate.getTime())) {
+      return true;
+    }
+
     const nonceSeconds = Math.floor(nonceDate.getTime() / 1000);
     const nowSeconds = Math.floor(Date.now() / 1000);
     return nowSeconds - nonceSeconds > this.maxNonceTimeDelay;
@@ -281,8 +287,9 @@ export class SteamOpenIdStrategy<
    */
   protected isQueryValid(query: ParsedUrlQuery): query is SteamOpenIdQuery {
     for (const key of OPENID_QUERY_PROPS) {
-      // Every prop has to be present
-      if (!query[key]) {
+      // Every prop has to be present and be a single string,
+      // query parsers can also produce arrays and objects
+      if (!query[key] || typeof query[key] != 'string') {
         return false;
       }
     }
