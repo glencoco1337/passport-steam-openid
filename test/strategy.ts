@@ -206,6 +206,77 @@ describe('SteamOpenIdStrategy Unit Test', () => {
       expect(successStub.callCount).equal(0);
       expect(redirectStub.callCount).equal(0);
     });
+
+    describe('Verify function throws or rejects', () => {
+      const user = { steamid: '76561197960435530' };
+      const error = new Error('Verify error');
+
+      beforeEach(() => {
+        sinon.stub(strategy, 'handleRequest').resolves(user);
+      });
+
+      function expectOnlyError() {
+        expect(errorStub.callCount).equal(1);
+        expect(failStub.callCount).equal(0);
+        expect(successStub.callCount).equal(0);
+        expect(redirectStub.callCount).equal(0);
+      }
+
+      it('Throws synchronously', async () => {
+        strategy['verify'] = () => {
+          throw error;
+        };
+
+        await strategy.authenticate({});
+
+        expectOnlyError();
+        expect(errorStub.calledWithExactly(error)).equal(true);
+      });
+
+      it('Rejects', async () => {
+        strategy['verify'] = async () => {
+          throw error;
+        };
+
+        await strategy.authenticate({});
+
+        expectOnlyError();
+        expect(errorStub.calledWithExactly(error)).equal(true);
+      });
+
+      it('Rejects without a reason', async () => {
+        strategy['verify'] = () => Promise.reject();
+
+        await strategy.authenticate({});
+
+        expectOnlyError();
+        expect(errorStub.firstCall.args[0]).instanceOf(Error);
+      });
+
+      it('Rejects after done was called', async () => {
+        strategy['verify'] = async (_, __, user, done) => {
+          done(null, user);
+          throw error;
+        };
+
+        await expect(strategy.authenticate({})).rejectedWith(error);
+
+        expect(successStub.callCount).equal(1);
+        expect(errorStub.callCount).equal(0);
+      });
+
+      it('Success throws inside of an async verify', async () => {
+        successStub.throws(error);
+        strategy['verify'] = async (_, __, user, done) => {
+          done(null, user);
+        };
+
+        await expect(strategy.authenticate({})).rejectedWith(error);
+
+        expect(successStub.callCount).equal(1);
+        expect(errorStub.callCount).equal(0);
+      });
+    });
   });
 
   describe('handleRequest', () => {
