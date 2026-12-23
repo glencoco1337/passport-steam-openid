@@ -45,7 +45,7 @@ export class SteamOpenIdStrategy<
     : SteamOpenIdUser,
 > extends Strategy {
   /**
-   * Axios instance used for validating the request and fetching profile.
+   * Http client used for validating the request and fetching profile.
    */
   protected readonly http: IAxiosLikeHttpClient;
 
@@ -412,7 +412,7 @@ export class SteamOpenIdStrategy<
    * @returns profile belonging to said steamId
    *
    * @throws {Error} if malformed response was received
-   * @throws {AxiosError} if status was not 200
+   * @throws {Error} if the http client fails to make the request
    * @throws {SteamOpenIdError} if profile was not found
    */
   protected async fetchPlayerSummary(
